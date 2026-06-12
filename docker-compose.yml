@@ -1,0 +1,24 @@
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: medprep
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret}
+      ADMIN_EMAILS: ${ADMIN_EMAILS}
+      FRONTEND_ORIGIN: http://localhost:5173
+    depends_on:
+      - mongo
+
+volumes:
+  mongo_data:

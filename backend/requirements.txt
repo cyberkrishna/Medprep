@@ -1,0 +1,10 @@
+fastapi>=0.111
+uvicorn[standard]>=0.30
+motor>=3.4
+pydantic>=2.7
+pydantic-settings>=2.2
+python-jose[cryptography]>=3.3
+google-auth>=2.29
+requests>=2.31
+openpyxl>=3.1
+python-multipart>=0.0.9
