@@ -4,9 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ..config import get_settings
 from ..core.deps import get_current_user
-from ..core.security import create_access_token, verify_google_token
+from ..core.security import create_access_token, verify_google_token, verify_password
 from ..database import get_db
-from ..models.schemas import DevLoginRequest, GoogleLoginRequest, TokenResponse
+from ..models.schemas import (
+    DevLoginRequest,
+    GoogleLoginRequest,
+    PasswordLoginRequest,
+    TokenResponse,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -66,6 +71,41 @@ async def dev_login(body: DevLoginRequest):
     if "@" not in email:
         raise HTTPException(422, "Enter a valid email address.")
     return await _login_user(email, body.name.strip() or email.split("@")[0], "")
+
+
+@router.post("/password", response_model=TokenResponse)
+async def password_login(body: PasswordLoginRequest):
+    """Email + password login against a pre-created account. Returns 404 unless
+    AUTH_PASSWORD_MODE=true. Accounts are seeded via scripts/create_users.py."""
+    if not get_settings().auth_password_mode:
+        raise HTTPException(404, "Not found.")
+
+    email = body.email.strip().lower()
+    db = get_db()
+    user = await db.users.find_one({"email": email})
+    # Same error whether the email is unknown or the password is wrong, so the
+    # endpoint doesn't reveal which emails exist.
+    if not user or not verify_password(body.password, user.get("password_hash", "")):
+        raise HTTPException(401, "Incorrect email or password.")
+
+    settings = get_settings()
+    role = "admin" if email in settings.admin_email_set else user.get("role", "student")
+    await db.users.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"role": role, "last_login": datetime.now(timezone.utc)}},
+    )
+    user_id = str(user["_id"])
+    token = create_access_token(user_id, email, role)
+    return TokenResponse(
+        access_token=token,
+        user={
+            "user_id": user_id,
+            "name": user.get("name", ""),
+            "email": email,
+            "profile_image": user.get("profile_image", ""),
+            "role": role,
+        },
+    )
 
 
 @router.get("/me")

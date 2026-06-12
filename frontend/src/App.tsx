@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import AdminQuestions from "./pages/AdminQuestions";
+import AdminUsers from "./pages/AdminUsers";
 import Analytics from "./pages/Analytics";
 import CreateTest from "./pages/CreateTest";
 import Dashboard from "./pages/Dashboard";
@@ -50,6 +51,14 @@ export default function App() {
           element={
             <Protected adminOnly>
               <AdminQuestions />
+            </Protected>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <Protected adminOnly>
+              <AdminUsers />
             </Protected>
           }
         />

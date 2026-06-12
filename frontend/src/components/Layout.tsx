@@ -28,9 +28,14 @@ export default function Layout() {
               Analytics
             </NavLink>
             {user?.role === "admin" && (
-              <NavLink to="/admin" className={navClass}>
-                Question bank
-              </NavLink>
+              <>
+                <NavLink to="/admin" className={navClass}>
+                  Questions
+                </NavLink>
+                <NavLink to="/admin/users" className={navClass}>
+                  Users
+                </NavLink>
+              </>
             )}
           </nav>
           <div className="ml-auto flex items-center gap-3">

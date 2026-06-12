@@ -68,6 +68,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, name }),
     }),
+  passwordLogin: (email: string, password: string) =>
+    request<{ access_token: string; user: User }>("/api/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
   me: () => request<User>("/api/auth/me"),
 
   // ---------- Tests ----------
@@ -97,7 +102,30 @@ export const api = {
   // ---------- Analytics ----------
   analytics: () => request<Analytics>("/api/analytics/me"),
 
-  // ---------- Admin ----------
+  // ---------- Admin: users ----------
+  listUsers: () =>
+    request<
+      {
+        user_id: string;
+        name: string;
+        email: string;
+        role: string;
+        profile_image: string;
+        created_at: string | null;
+        last_login: string | null;
+      }[]
+    >("/api/admin/users"),
+  updateUserRole: (userId: string, role: string) =>
+    request<{ updated: boolean }>(`/api/admin/users/${userId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+  deleteUser: (userId: string) =>
+    request<{ deleted: boolean }>(`/api/admin/users/${userId}`, {
+      method: "DELETE",
+    }),
+
+  // ---------- Admin: questions ----------
   searchQuestions: (params: Record<string, string>) =>
     request<{ total: number; items: any[] }>(
       `/api/questions?${new URLSearchParams(params).toString()}`

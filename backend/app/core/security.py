@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+import os
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
@@ -6,6 +9,31 @@ from google.oauth2 import id_token as google_id_token
 from jose import JWTError, jwt
 
 from ..config import get_settings
+
+# Password hashing via stdlib PBKDF2-HMAC-SHA256. No external dependency, so it
+# works identically on the local Python 3.14 venv and Render's 3.12 image.
+# Stored format: "pbkdf2_sha256$<iterations>$<salt_hex>$<hash_hex>".
+_PBKDF2_ITERATIONS = 200_000
+
+
+def hash_password(password: str) -> str:
+    salt = os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _PBKDF2_ITERATIONS)
+    return f"pbkdf2_sha256${_PBKDF2_ITERATIONS}${salt.hex()}${dk.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    """Constant-time check of a password against a stored pbkdf2 hash."""
+    try:
+        algo, iterations, salt_hex, hash_hex = stored.split("$")
+        if algo != "pbkdf2_sha256":
+            return False
+        dk = hashlib.pbkdf2_hmac(
+            "sha256", password.encode(), bytes.fromhex(salt_hex), int(iterations)
+        )
+    except (ValueError, AttributeError):
+        return False
+    return hmac.compare_digest(dk.hex(), hash_hex)
 
 
 def verify_google_token(token: str) -> dict:

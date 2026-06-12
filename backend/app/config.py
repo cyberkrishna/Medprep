@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     # Dev-only login (email + name, no Google). NEVER enable in production.
     auth_dev_mode: bool = False
+    # Email + password login (accounts pre-created via scripts/create_users.py).
+    # Safe for shared tester deployments; on by default.
+    auth_password_mode: bool = True
     jwt_secret: str = "change-me-in-production"
     jwt_algorithm: str = "HS256"
     jwt_expiry_minutes: int = 60 * 24  # 24h

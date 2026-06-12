@@ -1,73 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 
-declare global {
-  interface Window {
-    google?: any;
-  }
-}
-
 export default function Login() {
-  const { user, loginWithGoogleCredential, loginDev } = useAuth();
+  const { user, loginPassword } = useAuth();
   const navigate = useNavigate();
-  const buttonRef = useRef<HTMLDivElement>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [devEmail, setDevEmail] = useState("");
-  const [devName, setDevName] = useState("");
-  const [signingIn, setSigningIn] = useState(false);
-
-  const devAuth = import.meta.env.VITE_DEV_AUTH === "true";
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (user) navigate("/", { replace: true });
   }, [user, navigate]);
 
-  useEffect(() => {
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
-    if (!clientId) {
-      if (!devAuth) {
-        setError("VITE_GOOGLE_CLIENT_ID is not set — see frontend/.env.example.");
-      }
-      return;
-    }
-    const init = () => {
-      if (!window.google || !buttonRef.current) return false;
-      window.google.accounts.id.initialize({
-        client_id: clientId,
-        callback: async (response: { credential: string }) => {
-          try {
-            await loginWithGoogleCredential(response.credential);
-            navigate("/", { replace: true });
-          } catch (e: any) {
-            setError(e.message ?? "Sign-in failed.");
-          }
-        },
-      });
-      window.google.accounts.id.renderButton(buttonRef.current, {
-        theme: "outline",
-        size: "large",
-        width: 280,
-      });
-      return true;
-    };
-    if (!init()) {
-      const id = setInterval(() => init() && clearInterval(id), 250);
-      return () => clearInterval(id);
-    }
-  }, [loginWithGoogleCredential, navigate, devAuth]);
-
-  async function submitDevLogin(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setSigningIn(true);
+    setLoading(true);
     try {
-      await loginDev(devEmail, devName);
+      await loginPassword(email.trim(), password);
       navigate("/", { replace: true });
     } catch (err: any) {
       setError(err.message ?? "Sign-in failed.");
     } finally {
-      setSigningIn(false);
+      setLoading(false);
     }
   }
 
@@ -81,34 +38,40 @@ export default function Login() {
         <p className="text-ink/60 text-sm mb-8">
           Mock tests and performance analytics for NEET, INI-CET, NEXT, AIIMS, USMLE and PLAB.
         </p>
-        <div className="card p-8 flex flex-col items-center gap-4">
-          <div ref={buttonRef} />
-          {devAuth && (
-            <form onSubmit={submitDevLogin} className="w-full space-y-3 text-left">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-amber text-center">
-                Dev sign-in (no Google)
-              </p>
+        <form onSubmit={submit} className="card p-8 flex flex-col gap-4 text-left">
+          <div className="space-y-3">
+            <div>
+              <label className="label mb-1 block">Email</label>
               <input
                 className="input w-full"
                 type="email"
+                autoComplete="email"
                 required
-                placeholder="Email"
-                value={devEmail}
-                onChange={(e) => setDevEmail(e.target.value)}
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
+            </div>
+            <div>
+              <label className="label mb-1 block">Password</label>
               <input
                 className="input w-full"
-                placeholder="Name (optional)"
-                value={devName}
-                onChange={(e) => setDevName(e.target.value)}
+                type="password"
+                autoComplete="current-password"
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
-              <button className="btn-primary w-full" type="submit" disabled={signingIn}>
-                {signingIn ? "Signing in…" : "Sign in"}
-              </button>
-            </form>
+            </div>
+          </div>
+          {error && (
+            <p className="text-alert text-sm text-center">{error}</p>
           )}
-          {error && <p className="text-alert text-sm">{error}</p>}
-        </div>
+          <button className="btn-primary w-full" type="submit" disabled={loading}>
+            {loading ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
       </div>
     </div>
   );

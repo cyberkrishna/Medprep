@@ -14,6 +14,7 @@ interface AuthState {
   loading: boolean;
   loginWithGoogleCredential: (credential: string) => Promise<void>;
   loginDev: (email: string, name: string) => Promise<void>;
+  loginPassword: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -22,6 +23,7 @@ const AuthContext = createContext<AuthState>({
   loading: true,
   loginWithGoogleCredential: async () => {},
   loginDev: async () => {},
+  loginPassword: async () => {},
   logout: () => {},
 });
 
@@ -54,13 +56,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }, []);
 
+  const loginPassword = useCallback(async (email: string, password: string) => {
+    const data = await api.passwordLogin(email, password);
+    setToken(data.access_token);
+    setUser(data.user);
+  }, []);
+
   const logout = useCallback(() => {
     clearToken();
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, loginWithGoogleCredential, loginDev, logout }}>
+    <AuthContext.Provider value={{ user, loading, loginWithGoogleCredential, loginDev, loginPassword, logout }}>
       {children}
     </AuthContext.Provider>
   );
